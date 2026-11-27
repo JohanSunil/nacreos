@@ -61,6 +61,26 @@ gdt_descriptor:
     dd gdt_start
 [BITS 32]
 load32:
+    ; Reload the data segments with valid protected-mode selectors.
+    mov ax, DATA_SEG
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+    mov ss, ax
+
+    ; Set a known-good stack before calling the disk reader.
+    mov ebp, 0x00200000
+    mov esp, ebp
+
+    ; The kernel is loaded at 1 MiB, so enable A20 first.
+    in al, 0x92
+    or al, 2
+    out 0x92, al
+
+    ; rep insw must advance the destination pointer.
+    cld
+
     mov eax, 1
     mov ecx, 100
     mov edi, 0x0100000
@@ -69,7 +89,7 @@ load32:
 
 ;;;;;;;;;;;
 ata_lba_read:
-    mov eax, ebx ; back up lba for later
+    mov ebx, eax ; back up lba for later
 
     ; now we need to send the high 8 bits of our lba to the disk controller, port 0x1f6
     ; [START SEND]
@@ -108,6 +128,11 @@ ata_lba_read:
     shr eax, 16; refer above if you forgot why
     out dx, al
     ; [END SEND]
+
+    ; Tell the drive to read the requested sectors.
+    mov dx, 0x1f7
+    mov al, 0x20
+    out dx, al
 
 ; read all sectors into mem
 .next_sector:
