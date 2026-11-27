@@ -1,0 +1,135 @@
+ORG 0x7c00
+BITS 16
+
+CODE_SEG equ gdt_code - gdt_start
+DATA_SEG equ gdt_data - gdt_start
+
+_start:
+    jmp short start
+    nop
+
+ times 33 db 0
+ 
+start:
+    jmp 0:step2
+
+step2:
+    cli ; Clear Interrupts
+    mov ax, 0x00
+    mov ds, ax
+    mov es, ax
+    mov ss, ax
+    mov sp, 0x7c00
+    sti ; Enables Interrupts
+
+.load_protected:
+    cli
+    lgdt[gdt_descriptor]
+    mov eax, cr0
+    or eax, 0x1
+    mov cr0, eax
+    jmp CODE_SEG:load32
+
+; GDT
+gdt_start:
+gdt_null:
+    dd 0x0
+    dd 0x0
+
+; offset 0x8
+gdt_code:        ; CS SHOULD POINT TO THIS
+    dw 0xffff    ; Segment limit first 0-15 bits
+    dw 0         ; Base first 0-15 bits
+    db 0         ; Base 16-23 bits
+    db 0x9a      ; Access byte
+    db 11001111b ; High 4 bit flags and the low 4 bit flags
+    db 0         ; Base 24-31 bits
+
+; offset 0x10
+gdt_data:        ; DS, SS, ES, FS, GS
+    dw 0xffff    ; Segment limit first 0-15 bits
+    dw 0         ; Base first 0-15 bits
+    db 0         ; Base 16-23 bits
+    db 0x92      ; Access byte
+    db 11001111b ; High 4 bit flags and the low 4 bit flags
+    db 0         ; Base 24-31 bits
+
+gdt_end:
+
+gdt_descriptor:
+    dw gdt_end - gdt_start-1
+    dd gdt_start
+[BITS 32]
+load32:
+    mov eax, 1
+    mov ecx, 100
+    mov edi, 0x0100000
+    call ata_lba_read
+    jmp CODE_SEG:0x0100000
+
+;;;;;;;;;;;
+ata_lba_read:
+    mov eax, ebx ; back up lba for later
+
+    ; now we need to send the high 8 bits of our lba to the disk controller, port 0x1f6
+    ; [START SEND]
+    shr eax, 24 ; we do a shift right so that only the high 8 bits stay. (32-24=8)
+    or eax, 0xe0 ; this selects the master drive (0xf0 for slave)
+    mov dx, 0x1f6
+    out dx, al
+    ; [END SEND]
+
+    ; now we send the total sectors to read, port 0x1f2
+    ; [START SEND]
+    mov eax, ecx
+    mov dx, 0x1f2
+    out dx, al
+    ; [END SEND]
+
+    ; send more bits of the lba to controller
+    ; [START SEND]
+    mov eax, ebx ; restore from bkp
+    mov dx, 0x1f3
+    out dx, al
+    ; [END SEND]
+
+    ; send even more bits
+    ; [START SEND]
+    mov dx, 0x1f4
+    mov eax, ebx ; restore again.
+    shr eax, 8
+    out dx, al
+    ; [END SEND]
+
+    ; send high 16 bits of lba
+    ; [START SEND]
+    mov eax, ebx ; restore.
+    mov dx, 0x1f5
+    shr eax, 16; refer above if you forgot why
+    out dx, al
+    ; [END SEND]
+
+; read all sectors into mem
+.next_sector:
+    push ecx
+
+; if failed go back here
+.try_again:
+    mov dx, 0x1f7
+    in al, dx
+    test al, 8
+    jz .try_again
+
+    ; read 256 words at a time.
+    mov ecx, 256
+    mov dx, 0x1f0
+    rep insw; repeats insw <ecx> times. so 256 times. (insw reads a word from dx into extra seg edi whatever)
+    pop ecx
+    loop .next_sector
+
+; end of reading sectors into mem
+    ret
+;;;;;;;;;;;
+
+times 510-($ - $$) db 0
+dw 0xAA55
