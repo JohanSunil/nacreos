@@ -5,7 +5,9 @@
 - [x] BIOS boot sector enters 32-bit protected mode and loads the kernel from disk.
 - [x] Assembly entry sets up the stack and calls the C kernel.
 - [x] VGA text output supports strings, newlines, and color attributes.
-- [x] Build script supports chained clean, build, and run actions.
+- [x] IDT is initialized and loaded, with assembly stubs for IRQ handling.
+- [x] x86 port-I/O helpers and a freestanding `memset` are available to the kernel.
+- [x] Master PIC setup enables interrupts; the keyboard IRQ handler prints a diagnostic.
 
 ## Build and run
 
