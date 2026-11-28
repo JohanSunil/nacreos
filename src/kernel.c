@@ -1,5 +1,5 @@
 #include "kernel.h"
-
+#include "idt/idt.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -56,11 +56,8 @@ void terminal_initialize() {
 
 void kernel_main() {
   terminal_initialize();
-  terminal_println("Hello World!", 15);
-  terminal_println("This is the second line!", 15);
-  terminal_println("This is a very very very very very very very very very "
-                   "very very very very very very long third line!",
-                   15);
+  terminal_println("Hello World! nacreOs is booting...", 11);
 
-  terminal_println("Hello \nWorld!", 15);
+  // initialize the idt
+  idt_init();
 }

@@ -1,5 +1,5 @@
-FILES = ./build/kernel.asm.o ./build/kernel.o
-INLCUDES = -I./src # for johan: This is a flag group. hence the -I. DO NOT REMOVE IT.
+FILES = ./build/kernel.asm.o ./build/kernel.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o
+INCLUDES = -I./src
 FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign-loops -fstrength-reduce -fomit-frame-pointer -finline-functions -Wno-unused-functions -fno-builtin -Werror -Wno-unused-label -Wno-cpp -Wno-unused-parameter -nostdlib -nostartfiles -nodefaultlibs -Wall -O0 -Iinc
 .PHONY: build clean run
 
@@ -13,14 +13,26 @@ FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign
 ./build/kernel.asm.o: ./src/kernel.asm
 	mkdir -p ./bin ./build
 	nasm -f elf -g ./src/kernel.asm -o ./build/kernel.asm.o
-./build/kernel.o: ./src/kernel.c
+./build/kernel.o: ./src/kernel.c ./src/kernel.h
+	mkdir -p ./build
 	i686-elf-gcc $(INCLUDES) $(FLAGS) -c ./src/kernel.c -o ./build/kernel.o
+./build/idt/idt.asm.o: ./src/idt/idt.asm
+	mkdir -p ./bin ./build/idt
+	nasm -f elf -g ./src/idt/idt.asm -o ./build/idt/idt.asm.o
+./build/idt/idt.o: ./src/idt/idt.c ./src/idt/idt.h ./src/config.h ./src/kernel.h ./src/memory/memory.h
+	mkdir -p ./build/idt
+	i686-elf-gcc $(INCLUDES) -I./src/idt $(FLAGS) -c ./src/idt/idt.c -o ./build/idt/idt.o
+./build/memory/memory.o: ./src/memory/memory.c ./src/memory/memory.h
+	mkdir -p ./build/memory
+	i686-elf-gcc $(INCLUDES) -I./src/memory $(FLAGS) -c ./src/memory/memory.c -o ./build/memory/memory.o
 
 clean:
-	rm -f ./bin/boot.bin ./bin/kernel.bin ./bin/os.bin ./build/kernel.asm.o ./build/kernelfull.o
+	rm -f ./bin/boot.bin ./bin/kernel.bin ./bin/os.bin \
+		./build/kernel.asm.o ./build/kernel.o ./build/kernelfull.o \
+		./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o
 	
 build: ./bin/boot.bin ./bin/kernel.bin 
-	mkdir -p ./bin ./build
+	mkdir -p ./bin ./build/memory ./build/idt
 	rm -f ./bin/os.bin
 	dd if=./bin/boot.bin >> ./bin/os.bin
 	dd if=./bin/kernel.bin >> ./bin/os.bin
