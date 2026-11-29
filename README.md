@@ -8,6 +8,7 @@
 - [x] IDT is initialized and loaded, with assembly stubs for IRQ handling.
 - [x] x86 port-I/O helpers and a freestanding `memset` are available to the kernel.
 - [x] Master PIC setup enables interrupts; the keyboard IRQ handler prints a diagnostic.
+- [x] Basic heap implementation using one byte per entry. Each entry stores its state, if it is first and if it has following blocks.
 
 ## Build and run
 
