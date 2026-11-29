@@ -55,15 +55,24 @@ void terminal_initialize() {
       terminal_putchar(x, y, ' ', 0);
 }
 
+void status_message(const char *str) {
+  terminal_print("nacreOs: ", 11);
+  terminal_println(str, 15);
+}
+
 void kernel_main() {
   terminal_initialize();
-  terminal_println("Hello World! nacreOs has booted!", 11);
+  terminal_println("Hello World! nacreOs has booted!", 13);
 
   // initialize the kheap
-  terminal_println("nacreOs: initilaizing kheap.", 15);
+  status_message("Initilaizing KHeap.");
   kheap_init();
 
   // initialize the idt
-  terminal_println("nacreOs: initilaizing idt...", 15);
+  status_message("Initilaizing IDT.");
   idt_init();
+
+  // start listening for interrupts
+  enable_interrupts();
+  status_message("Enabled interrupts.");
 }
