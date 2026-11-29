@@ -1,5 +1,6 @@
 #include "kernel.h"
 #include "idt/idt.h"
+#include "memory/heap/kheap.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -56,8 +57,13 @@ void terminal_initialize() {
 
 void kernel_main() {
   terminal_initialize();
-  terminal_println("Hello World! nacreOs is booting...", 11);
+  terminal_println("Hello World! nacreOs has booted!", 11);
+
+  // initialize the kheap
+  terminal_println("nacreOs: initilaizing kheap.", 15);
+  kheap_init();
 
   // initialize the idt
+  terminal_println("nacreOs: initilaizing idt...", 15);
   idt_init();
 }
