@@ -5,6 +5,8 @@
 #include "idt/idt.h"
 #include "memory/heap/kheap.h"
 #include "memory/paging/paging.h"
+#include "tasks/process.h"
+#include "tasks/task.h"
 #include "tasks/tss.h"
 #include "terminal/console.h"
 #include "terminal/framebuffer_terminal.h"
@@ -15,6 +17,19 @@ static struct paging_4gb_chunk *kernel_chunk = 0;
 void kernel_panic(const char *message) {
   terminal_error_message(message);
   exception_halt();
+}
+
+// Load a program and enter it in Ring 3. Never returns.
+static void run_first_program(void) {
+  struct process *process = 0;
+  if (process_load("0:/blank.bin", &process) < 0)
+    kernel_panic("Failed to load blank.bin.");
+
+  terminal_status_message("Entering user mode.");
+  disable_interrupts(); // iret turns them back on
+  if (task_switch(process->task) < 0)
+    kernel_panic("Failed to switch to the first task.");
+  task_enter_user(&task_current()->registers);
 }
 
 /// Kernel ///
@@ -52,8 +67,7 @@ void kernel_main() {
 
   // set up paging (kheap must be initialized first)
   terminal_status_message("Initializing paging.");
-  kernel_chunk = paging_new_4gb(PAGING_IS_WRITEABLE | PAGING_IS_PRESENT |
-                                PAGING_ACCESS_FROM_ALL);
+  kernel_chunk = paging_new_4gb(PAGING_IS_WRITEABLE | PAGING_IS_PRESENT);
   if (!kernel_chunk) {
     terminal_error_message("Failed to create paging structures.");
     exception_halt();
@@ -68,5 +82,5 @@ void kernel_main() {
 
   test_all();
 
-  kernel_panic("Kernel halted.");
+  run_first_program();
 }

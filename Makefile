@@ -3,7 +3,7 @@ GDB ?= gdb
 QEMU ?= qemu-system-i386
 VGA ?= 0
 SKIP_TESTFILES ?= 0
-FILES = ./build/kernel.asm.o ./build/kernel.o ./build/gdt/gdt.o ./build/gdt/gdt.asm.o ./build/tasks/tss.o ./build/tasks/task.o ./build/tasks/process.o ./build/string/string.o ./build/terminal/console.o ./build/terminal/framebuffer_terminal.o ./build/tests/test.o $(patsubst src/tests/test_%.c,build/tests/test_%.o,$(wildcard src/tests/test_*.c)) ./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/tss/tss.asm.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o ./build/disk/disk.o ./build/disk/streamer.o
+FILES = ./build/kernel.asm.o ./build/kernel.o ./build/gdt/gdt.o ./build/gdt/gdt.asm.o ./build/tasks/tss.o ./build/tasks/task.o ./build/tasks/task.asm.o ./build/tasks/process.o ./build/string/string.o ./build/terminal/console.o ./build/terminal/framebuffer_terminal.o ./build/tests/test.o $(patsubst src/tests/test_%.c,build/tests/test_%.o,$(wildcard src/tests/test_*.c)) ./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/tss/tss.asm.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o ./build/disk/disk.o ./build/disk/streamer.o
 GCC_INCLUDES = -I./src
 GCC_COMMON_FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign-loops -fstrength-reduce -fomit-frame-pointer -finline-functions -Wno-unused-function -fno-builtin -Werror -Wno-unused-label -Wno-cpp -Wno-unused-parameter -nostdlib -nostartfiles -nodefaultlibs -Wall -O0 
 
@@ -31,7 +31,7 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 ./build/kernelfull.o: $(FILES)
 	mkdir -p ./build
 	i686-elf-ld -g -relocatable $(FILES) -o ./build/kernelfull.o
-./bin/kernel.bin: $(FILES) ./build/kernelfull.o
+./bin/kernel.bin: $(FILES) ./build/kernelfull.o ./src/linker.ld
 	mkdir -p ./bin ./build
 	$(GCC) $(GCC_COMMON_FLAGS) -T ./src/linker.ld -o ./bin/kernel.bin -ffreestanding -O0 -nostdlib ./build/kernelfull.o
 ./build/linker-debug.ld: ./src/linker.ld
@@ -46,7 +46,7 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 ./build/kernel.asm.o: ./src/kernel.asm
 	mkdir -p ./bin ./build
 	nasm -f elf -g ./src/kernel.asm -o ./build/kernel.asm.o
-./build/kernel.o: ./src/kernel.c ./src/kernel.h ./src/tasks/tss.h ./src/terminal/console.h ./src/terminal/framebuffer_terminal.h ./src/memory/paging/paging.h
+./build/kernel.o: ./src/kernel.c ./src/kernel.h ./src/config.h ./src/tasks/tss.h ./src/tasks/task.h ./src/tasks/process.h ./src/terminal/console.h ./src/terminal/framebuffer_terminal.h ./src/memory/paging/paging.h
 	mkdir -p ./build
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/kernel.c -o ./build/kernel.o
 ./build/gdt/gdt.o: ./src/gdt/gdt.rs
@@ -66,6 +66,9 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 ./build/tasks/process.o: ./src/tasks/process.c ./src/tasks/process.h ./src/tasks/task.h ./src/config.h ./src/fs/file.h ./src/memory/paging/paging.h ./src/memory/heap/kheap.h ./src/memory/memory.h ./src/string/string.h ./src/status.h
 	mkdir -p ./build/tasks
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/tasks/process.c -o ./build/tasks/process.o
+./build/tasks/task.asm.o: ./src/tasks/task.asm
+	mkdir -p ./build/tasks
+	nasm -f elf -g ./src/tasks/task.asm -o ./build/tasks/task.asm.o
 ./build/tests/test.o: ./src/tests/test.c ./src/tests/test.h
 	mkdir -p ./build/tests
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/tests/test.c -o ./build/tests/test.o
