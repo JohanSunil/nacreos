@@ -69,6 +69,9 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 ./build/tasks/task.asm.o: ./src/tasks/task.asm
 	mkdir -p ./build/tasks
 	nasm -f elf -g ./src/tasks/task.asm -o ./build/tasks/task.asm.o
+./testfiles/blank.bin: ./programs/blank.asm
+	mkdir -p ./testfiles
+	nasm -f bin ./programs/blank.asm -o ./testfiles/blank.bin
 ./build/tests/test.o: ./src/tests/test.c ./src/tests/test.h
 	mkdir -p ./build/tests
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/tests/test.c -o ./build/tests/test.o
@@ -131,10 +134,10 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 		-o ./build/disk/streamer.o ./src/disk/streamer.rs
 
 clean:
-	rm -f ./bin/boot.bin ./bin/kernel.bin ./bin/os.bin \
+	rm -f ./bin/boot.bin ./bin/kernel.bin ./bin/os.bin ./testfiles/blank.bin \
 		./build/kernel.asm.o ./build/kernel.o ./build/terminal/console.o ./build/terminal/framebuffer_terminal.o ./build/string/string.o ./build/kernelfull.o \
 		./build/gdt/gdt.o ./build/gdt/gdt.asm.o \
-		./build/tasks/tss.o ./build/tasks/task.o ./build/tasks/process.o ./build/tss/tss.asm.o \
+		./build/tasks/tss.o ./build/tasks/task.o ./build/tasks/task.asm.o ./build/tasks/process.o ./build/tss/tss.asm.o \
 		./build/idt/idt.asm.o ./build/idt/idt.o ./build/io/io.asm.o \
 		./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o \
 		$(ABI_RLIB) \
@@ -148,7 +151,7 @@ format:
 	clang-format -i $(C_FORMAT_FILES)
 	rustfmt --edition 2024 $(RUST_FORMAT_FILES)
 
-build: ./bin/boot.bin ./bin/kernel.bin
+build: ./bin/boot.bin ./bin/kernel.bin ./testfiles/blank.bin
 	mkdir -p ./bin ./build/memory ./build/idt
 	rm -f ./bin/os.bin
 	dd if=./bin/boot.bin >> ./bin/os.bin
@@ -162,6 +165,7 @@ ifeq ($(SKIP_TESTFILES),0)
 	sudo mkdir -p /mnt/d
 	sudo mount -t vfat ./bin/os.bin /mnt/d
 	sudo cp ./testfiles/hello.txt /mnt/d
+	sudo cp ./testfiles/blank.bin /mnt/d
 	sudo umount /mnt/d
 endif
 
