@@ -1,4 +1,5 @@
 #include "kernel.h"
+#include "config.h"
 #include "disk/disk.h"
 #include "fs/file.h"
 #include "idt/idt.h"
@@ -19,8 +20,11 @@ void kernel_panic(const char *message) {
 /// Kernel ///
 void kernel_main() {
   terminal_initialize();
-  tss_init(0x600000, 0x10);
+
+  // set up the TSS and GDT, then load the task register
+  tss_init(0x600000, KERNEL_DATA_SELECTOR);
   gdt_init(tss_base(), tss_limit());
+  tss_load(KERNEL_TSS_SELECTOR); // ltr needs the new GDT in place
 
   // The bootloader may have selected VBE before entering protected mode.
   if (vbe_init() == 0) {
